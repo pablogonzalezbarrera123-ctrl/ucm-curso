@@ -1,0 +1,161 @@
+---
+title: "Evaluación 1-Problematización y Diseño de Flujo de Trabajo de Datos"
+subtitle: "Cursos: Data Science Aplicada (DSRS) y Ciencias Sociales Computacionales (CSCC)"
+author: "Pablo González"
+date: "2025-10-03"
+output: html_document
+editor: visual
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc_float: true
+    number_sections: false
+    code_folding: show
+lang: es
+---
+
+
+## 1. Introducción
+
+### 1.1. **Problematización**: presentación del problema de investigación
+
+En Chile el crédito dejó de ser excepcional y pasó a organizar la vida cotidiana. La liberalización financiera de fines de los 70 y el giro de la banca hacia las personas en los 80 impulsaron la masificación del crédito de consumo; en los 90 se volvió transversal y socialmente legítimo, elevando el estándar material y fijando expectativas que descansan en la capacidad de endeudarse más que en el salario. (Venegas, 2011; Colodro et.al., 2009; Kuhlmann, 2018; Ffrench‑Davis, 2014; PNUD, 1998).
+
+Falta entender con precisión cómo se articula la percepción del endeudamiento de los hogares con condiciones objetivas de su posición financiera, como es el servicio de la deuda. El servicio de la deuda es la relación entre el pago total de deudas mensual divido en el ingreso mensual.
+Pregunta. ¿Cómo se relaciona la percepción del nivel de endeudamiento del hogar con el servicio de la deuda?
+
+### 1.2. **Antecedentes**: breve descripción de las principales explicaciones respecto al problema
+
+Según Medel (2017), la percepción de deuda está compuesta por información objetiva y subjetiva: ingresos, deuda y eventos del ciclo de vida, pero también expectativas, estado de ánimo y aversión al riesgo. Es por esto que predice conductas futuras mejor que usar solo el stock de deuda
+En la EFH, la evidencia muestra que mayores ingresos se asocian a mejor percepción, mientras que mayor endeudamiento empeora la autoevaluación. Por otro lado, variables subjetivas como inestabilidad laboral, clima laboral y comportamiento de ahorro son determinantes significativos
+
+### 1.3. **Vacío/Gap**: identificar los principales vacíos o brechas de la investigación previa
+
+Sabemos mucho sobre montos, morosidad y reglas, pero faltan estudios recientes que comparen las percepciones de endeudamiento con medidas “duras” y qué factores explican su diferencias en hogares chilenos (Medel, 2017)
+
+### 1.4. **Objetivo**: planteamiento del objetivo y/o hipótesis que pretende cerrar la brecha de conocimiento
+
+Contrastar, en hogares de Chile (EFH-2021), la percepción de endeudamiento (G1: "Tomando en cuenta todas las deudas de su hogar, ¿cómo calificaría el nivel de endeudamiento de su hogar?") con el servicio de la deuda (suma de pagos de deudas respecto del ingreso del hogar). Hipótesis: mayor carga objetiva se asocia a peor percepción, pero aún habrá algunas diferencias explicadas por factores subjetivos y de riesgo percibido, en línea con Medel (2017)
+
+## 2. Diseño de investigación
+
+### 2.2. Proyecto trabajo de datos reproducible
+
+El alcance de esta investigación es correlacional, pues se busca analizar la relación entre la percepción del endeudamiento familiar ("Tomando en cuenta todas las deudas de su hogar, ¿cómo calificaría el nivel de endeudamiento de su hogar?"), y el servicio de la deuda como medida objetiva del endeudamiento. 
+
+Primero, importamos la base de datos EFH-2021 no imputada en R, tomando las etiquetas del cuestionario. Para corroborar las dimensiones, los tipos de datos y codificaciones, me apoyo en la Guía de Usuarios EFH 2021, y el cuestionario que da origen a la base de datos.
+
+Luego, ordené dejando únicamente las variables necesarias para el análisis correlacional, siendo g1 (percepción), ytoth (ingreso mensual del hogar), y pagos mensuales vinculados a deudas (hipotecaria y no hipotecaria). E29 para la vivienda principal, las tres de e71 para otras propiedades, las tres de f11 para tarjetas, y las tres de f23 para consumo.
+
+Luego, en la transformación, renombré las variables a nombres que fuesen claros (como ingreso_mensual, por ejemplo), para facilitar la lectura y la reproducibilidad. Estandaricé de labelled a numérico, y convertí los códigos negativos (De "no sabe" y "no responde" a NA), y agrupé por tipos de pago (las e71, f11 y f23). Con esta base resultante, llamada "efh_base_min", calculé el pago total mensual (sumando todos los pagos) y el servicio de la deuda (pago_total_mensual / ingreso_mensual). El resultado fue guardado como "efh_final", y posteriormente exportado en formato .csv a la carpeta de "datos-procesados" en input.
+
+Sobre el protocolo IPO. Organicé el proyecto en tres niveles para asegurar el orden y la reproducibilidad. En "1-input" guardo los insumos. Contiene dos subcarpetas: "datos-originales" con la base EFH en bruto, y "datos-procesados", con las bases de datos modificadas, sin sobreescribir la original. En "2-procesamiento", guardé el R Markdown que ejecuta el código e incluye la evaluación. Finalmente, en "3-output" estan solo los resultados finales, en particular el knit del reporte en formato HTML.
+
+```{r creación de directorios protocolo IPO}
+getwd()
+dir.create("1-input")
+dir.create("2-procesamiento")
+dir.create("3-output")
+
+dir.create("1-input/datos-originales")
+dir.create("1-input/datos-procesados")
+
+```
+
+### 2.3. Datos y variables
+
+Trabajé con la Encuesta Financiera de Hogares del año 2021 (por eso es EFH-2021, particularmente la base no imputada). Es una encuesta probabilística y representativa  nivel nacional, que tiene como unidad de análisis el hogar, estando compuesta por 13560 hogares.
+
+Las variables seleccionadas son "g1" (percepción del endeudamiento, que fue recodificada como factor ordenado: excesivo, alto, moderado, bajo, nada endeudado), "ytoth" (ingreso mensual, variable numérica), y pagos mensuales de deuda: deuda hipotecaria de la vivienda principal (e29), otras propiedades (e71's, sumadas en pago_hipo_otras), tarjetas (f11's, sumadas en pago_tarjetas) y consumo (f23's, sumadas en cuota_consumo). Todas estas variables de pago e ingreso se convierten de labelled a numérico, y los códigos negativos (no sabe, no responde), se tratan como NA. A partir de esto, se construye pago_total_mensual y el servicio de deuda (pago_total_mensual/ingreso_mensual). Esto permitirá contrastar la percepción con la carga objetiva.
+
+Por otro lado, otras posibles fuentes para abordar la carga de la deuda y los sentidos o experiencias que rodean al endeudamiento, propongo las siguientes. Por un lado, la Comisión para el Mercado Financiero (CMf), tiene en su página web una sección de estadísticas de tarjetas y crédito, en donde se emiten bases de datos mensuales. Por otro lado, también considero que los datos del Banco Central, en el apartado de cuentas por sector institucional de su página web, analiza la razón entre la deuda de los hogares/PIB, y otros datos financieros que permiten contextualizar los hallazgos microeconómicos sobre la carga de la deuda y la percepción con los indicadores macroeconómicos.
+
+### 2.4. Justificación y aspectos éticos
+
+Personalmente, me parece interesante cómo la ciencia de datos, en este caso, permite conectar lo medile con lo vivido. Ayuda a relacionar el servicio de la deuda con la percepción de endeudamiento, bajo un flujo reproducible que va dejando un rastro sobre cada decisión. Es valioso porque no solo permite ver promedios, sino también las tensiones y diferencias que podría haber entre las cifras y la experiencia.
+
+Sobre los principios éticos para el procesamiento. Me parece que al trabajar con estos microdatos anonimizados se evita cualquier perjuicio o estigma de los participantes. Por otro lado, seré cuidadoso en cuanto al tratamiento de los outliers y la comunicación de los resultados. Soy transparente en los supuestos y las transformaciones que he realizado de la base de datos.
+
+## 3. Procesamiento inicial de datos
+
+```{r cargar paquetes}
+library(haven)
+library(tidyverse)
+library(sjlabelled)
+library(sjmisc)
+library(dplyr)
+library(forcats)    # fct_relevel
+library(readr)      # write_csv
+
+
+```
+
+```{r cargar base de datos}
+
+df <- read_dta("C:/Users/pablo/Desktop/R Studios Segundo Semestre/Trabajo 1/1-input/datos-originales/Base no imputada EFH 2021.dta")
+
+```
+
+```{r limpieza de datos}
+g1   <- "g1"
+ing  <- "ytoth"
+e29  <- "e29"
+e71s <- intersect(c("e71_1","e71_2","e71_3"), names(df))
+f11s <- intersect(c("f11_t1d1","f11_t1d2","f11_t1d3"), names(df))
+f23s <- intersect(c("f23_t4d1","f23_t4d2","f23_t4d3"), names(df))
+
+efh_base_min <- df %>%
+  select(all_of(c(g1, ing, e29, e71s, f11s, f23s))) %>%
+  rename(g1 = !!g1, ingreso_mensual = !!ing, pago_hipo_vivp = !!e29) %>%
+  mutate(
+    across(all_of(c("ingreso_mensual","pago_hipo_vivp", e71s, f11s, f23s)),
+           ~ { x <- suppressWarnings(as.numeric(.x)); ifelse(!is.na(x) & x < 0, NA, x) }),
+    pago_hipo_otras = if (length(e71s)) rowSums(across(all_of(e71s)), na.rm = TRUE) else NA_real_,
+    pago_tarjetas   = if (length(f11s)) rowSums(across(all_of(f11s)), na.rm = TRUE) else NA_real_,
+    cuota_consumo   = if (length(f23s)) rowSums(across(all_of(f23s)), na.rm = TRUE) else NA_real_
+  ) %>%
+  mutate(across(c(pago_hipo_otras, pago_tarjetas, cuota_consumo), ~ na_if(., 0))) %>%
+  select(g1, ingreso_mensual, pago_hipo_vivp, pago_hipo_otras, pago_tarjetas, cuota_consumo)
+
+```
+
+```{r recodificación}
+
+efh_final <- efh_base_min %>%
+  # 3.1) G1 como factor con etiquetas (Stata) y en orden lógico
+  mutate(g1 = haven::as_factor(g1, levels = "labels")) %>%
+  mutate(g1 = forcats::fct_relevel(
+    g1, c("Excesivo","Alto","Moderado","Bajo","Nada endeudado"), after = 0
+  )) %>%
+  # 3.2) Pago total mensual de deudas (suma fila a fila)
+  rowwise() %>%
+  mutate(
+    pago_total_mensual = sum(
+      c_across(c(pago_hipo_vivp, pago_hipo_otras, pago_tarjetas, cuota_consumo)),
+      na.rm = TRUE
+    )
+  ) %>%
+  ungroup() %>%
+  mutate(
+    pago_total_mensual = na_if(pago_total_mensual, 0),    # si la suma dio 0 → NA (sin deudas)
+    # 3.3) DSR = pagos totales / ingreso mensual (solo si ingreso > 0)
+    dsr = if_else(ingreso_mensual > 0, pago_total_mensual / ingreso_mensual, NA_real_),
+    # 3.4) Tramos de DSR para tablas/gráficos
+    dsr_tramo = cut(
+      dsr,
+      breaks = c(-Inf, 0.10, 0.20, 0.30, 0.40, Inf),
+      labels = c("<10%", "10–20%", "20–30%", "30–40%", ">40%"),
+      right = TRUE
+    )
+  )
+
+readr::write_csv(efh_final, "C:/Users/pablo/Desktop/R Studios Segundo Semestre/Trabajo 1/1-input/datos-procesados/efh_final.csv")
+
+```
+
+```{r visualizar las 5 primeras filas}
+dplyr::glimpse(efh_final)    
+
+```
+A grande rasgos, esto es lo que hice. Importé la base de datos EFH-2021 no imputada, y la ordené quedándome solo con g1 (percepción de la deuda), ytoth (ingreso mensual del hogar), y los pagos mensuales relevantes. Recodifiqué los pagos mensuales en un pago total mensual, y a partir de esto pude calcular el servicio de la deuda (pago_total_mensual/ingreso mensual). El resultado quedó en efh_final, y se exporto como efh_final.csv
